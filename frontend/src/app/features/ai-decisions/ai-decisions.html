@@ -1,0 +1,78 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-header__title">AI Decisions</h1>
+    <p class="page-header__subtitle">Recommended control actions logged by the AI decision engine per run</p>
+  </div>
+</div>
+
+@if (runs().length === 0) {
+  <div class="surface-card">
+    <app-empty-state icon="psychology" title="No simulation runs yet" description="Create a simulation run first, then AI decisions logged for it will appear here." />
+  </div>
+} @else {
+  <div class="filters">
+    <mat-form-field appearance="outline" class="filters__field filters__field--wide">
+      <mat-label>Simulation run</mat-label>
+      <mat-select [value]="selectedRunId()" (selectionChange)="onRunChange($event.value)">
+        @for (run of runs(); track run.id) {
+          <mat-option [value]="run.id">{{ run.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </div>
+
+  <div class="surface-card">
+    @if (loading()) {
+      <mat-progress-bar mode="indeterminate" />
+    }
+
+    @if (!loading() && decisions().length === 0) {
+      <app-empty-state
+        icon="psychology"
+        title="No AI decisions logged for this run"
+        description="Decisions appear once the AI-optimized simulation engine has been run and its output posted to POST /simulations/{id}/ai-decisions."
+      />
+    } @else if (!loading()) {
+      <div class="ai-decisions-layout">
+        <div class="ai-decisions-layout__chart">
+          <h2 class="ai-decisions-layout__title">Action distribution</h2>
+          <div class="ai-decisions-layout__chart-inner">
+            <app-chart type="doughnut" [data]="actionDistributionData()" />
+          </div>
+        </div>
+
+        <div class="table-scroll ai-decisions-layout__table">
+          <table mat-table [dataSource]="decisions()">
+            <ng-container matColumnDef="time_step">
+              <th mat-header-cell *matHeaderCellDef>Step</th>
+              <td mat-cell *matCellDef="let d">{{ d.time_step }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="base_station_id">
+              <th mat-header-cell *matHeaderCellDef>Base Station</th>
+              <td mat-cell *matCellDef="let d" class="mono-cell">{{ d.base_station_id | slice: 0 : 8 }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="recommended_action">
+              <th mat-header-cell *matHeaderCellDef>Action</th>
+              <td mat-cell *matCellDef="let d">{{ d.recommended_action }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="confidence_score">
+              <th mat-header-cell *matHeaderCellDef>Confidence</th>
+              <td mat-cell *matCellDef="let d">{{ d.confidence_score | percent: '1.0-1' }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="reason">
+              <th mat-header-cell *matHeaderCellDef>Reason</th>
+              <td mat-cell *matCellDef="let d" class="reason-cell">{{ d.reason }}</td>
+            </ng-container>
+
+            <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+          </table>
+        </div>
+      </div>
+    }
+  </div>
+}

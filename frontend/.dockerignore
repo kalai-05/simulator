@@ -1,0 +1,17 @@
+# Never ship host artifacts into the build context. node_modules in
+# particular MUST be excluded: it's macOS/native-built locally, the image
+# reinstalls it for Linux via `npm ci`, and letting `COPY . .` overwrite the
+# freshly installed one with the host copy is a classic broken-build cause.
+node_modules
+dist
+.angular
+.git
+.gitignore
+.vscode
+.editorconfig
+.DS_Store
+coverage
+*.log
+Dockerfile
+.dockerignore
+README.md

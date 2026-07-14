@@ -1,0 +1,189 @@
+<h2 mat-dialog-title>{{ data.title }}</h2>
+
+<mat-dialog-content class="bulk-import">
+  <!-- ============================ UPLOAD ============================ -->
+  @if (state() === 'upload') {
+    <div
+      class="dropzone"
+      [class.dropzone--active]="dragOver()"
+      (dragover)="onDragOver($event)"
+      (dragleave)="onDragLeave($event)"
+      (drop)="onDrop($event)"
+    >
+      <mat-icon class="dropzone__icon">cloud_upload</mat-icon>
+      <p class="dropzone__title">Drag & drop a file here</p>
+      <p class="dropzone__hint">CSV, Excel (.xlsx) or JSON · up to 5,000 rows per import</p>
+      <button mat-flat-button color="primary" (click)="fileInput.click()">
+        <mat-icon>folder_open</mat-icon>
+        Browse files
+      </button>
+      <input
+        #fileInput
+        type="file"
+        class="visually-hidden"
+        accept=".csv,.xlsx,.xls,.json,text/csv,application/json"
+        (change)="onFilePicked($event)"
+      />
+    </div>
+
+    @if (parseError()) {
+      <div class="notice notice--error">
+        <mat-icon>error_outline</mat-icon>
+        <span>{{ parseError() }}</span>
+      </div>
+    }
+
+    <div class="reference">
+      <div class="reference__head">
+        <h3 class="reference__title">Expected columns</h3>
+        <button mat-stroked-button [matMenuTriggerFor]="templateMenu">
+          <mat-icon>download</mat-icon>
+          Download template
+        </button>
+        <mat-menu #templateMenu="matMenu">
+          <button mat-menu-item (click)="downloadCsvTemplate()">
+            <mat-icon>description</mat-icon>
+            <span>CSV template</span>
+          </button>
+          <button mat-menu-item (click)="downloadExcelTemplate()">
+            <mat-icon>table_chart</mat-icon>
+            <span>Excel template</span>
+          </button>
+        </mat-menu>
+      </div>
+      <ul class="reference__list">
+        @for (field of data.config.fields; track field.key) {
+          <li class="reference__item">
+            <code class="reference__key">{{ field.key }}</code>
+            <span class="reference__type">{{ field.type }}</span>
+            @if (field.required) {
+              <span class="reference__req">required</span>
+            }
+            @if (field.enumValues) {
+              <span class="reference__hint">one of: {{ field.enumValues.join(', ') }}</span>
+            } @else if (field.hint) {
+              <span class="reference__hint">{{ field.hint }}</span>
+            }
+          </li>
+        }
+      </ul>
+    </div>
+  }
+
+  <!-- ============================ PREVIEW ============================ -->
+  @if (state() === 'preview') {
+    <div class="preview-summary">
+      <span class="preview-summary__file">
+        <mat-icon>insert_drive_file</mat-icon>{{ fileName() }}
+      </span>
+      <span class="chip chip--ok">{{ validRows().length }} valid</span>
+      @if (invalidCount() > 0) {
+        <span class="chip chip--bad">{{ invalidCount() }} invalid</span>
+      }
+      <span class="chip chip--muted">{{ previewRows().length }} total</span>
+    </div>
+
+    <div class="preview-table-scroll">
+      <table class="preview-table">
+        <thead>
+          <tr>
+            <th class="preview-table__num">#</th>
+            @for (field of data.config.fields; track field.key) {
+              <th>{{ field.key }}</th>
+            }
+            <th class="preview-table__status">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of displayRows(); track row.index) {
+            <tr [class.preview-table__row--bad]="row.errors.length > 0">
+              <td class="preview-table__num">{{ row.index }}</td>
+              @for (field of data.config.fields; track field.key) {
+                <td>{{ cellValue(row, field.key) }}</td>
+              }
+              <td class="preview-table__status">
+                @if (row.errors.length === 0) {
+                  <mat-icon class="ok-icon" matTooltip="Valid">check_circle</mat-icon>
+                } @else {
+                  <span class="err-text" [matTooltip]="row.errors.join('\n')">
+                    <mat-icon class="err-icon">error</mat-icon>{{ row.errors.join('; ') }}
+                  </span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (hiddenRowCount() > 0) {
+      <p class="preview-note">
+        Showing the first {{ displayRows().length }} rows; {{ hiddenRowCount() }} more will still be
+        validated and imported.
+      </p>
+    }
+  }
+
+  <!-- ============================ IMPORTING ============================ -->
+  @if (state() === 'importing') {
+    <div class="centered">
+      <mat-progress-bar mode="indeterminate" />
+      <p>Importing {{ validRows().length }} {{ data.config.entityPlural }}…</p>
+    </div>
+  }
+
+  <!-- ============================ RESULT ============================ -->
+  @if (state() === 'result' && result(); as res) {
+    <div class="result">
+      <div class="result__counts">
+        <div class="result__stat result__stat--ok">
+          <span class="result__num">{{ res.created }}</span>
+          <span class="result__label">imported</span>
+        </div>
+        @if (res.failed > 0) {
+          <div class="result__stat result__stat--bad">
+            <span class="result__num">{{ res.failed }}</span>
+            <span class="result__label">failed</span>
+          </div>
+        }
+      </div>
+
+      @if (res.errors.length > 0) {
+        <h3 class="result__errors-title">Rejected rows</h3>
+        <div class="result__errors-scroll">
+          <ul class="result__errors">
+            @for (error of res.errors; track error.row) {
+              <li><strong>Row {{ error.row }}:</strong> {{ error.message }}</li>
+            }
+          </ul>
+        </div>
+      } @else {
+        <p class="notice notice--ok">
+          <mat-icon>check_circle</mat-icon>
+          <span>Every row imported successfully.</span>
+        </p>
+      }
+    </div>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  @switch (state()) {
+    @case ('upload') {
+      <button mat-button mat-dialog-close>Cancel</button>
+    }
+    @case ('preview') {
+      <button mat-button (click)="reset()">Choose another file</button>
+      <button mat-button mat-dialog-close>Cancel</button>
+      <button mat-flat-button color="primary" [disabled]="validRows().length === 0" (click)="runImport()">
+        Import {{ validRows().length }} {{ validRows().length === 1 ? 'row' : 'rows' }}
+      </button>
+    }
+    @case ('importing') {
+      <button mat-button disabled>Importing…</button>
+    }
+    @case ('result') {
+      <button mat-button (click)="reset()">Import another file</button>
+      <button mat-flat-button color="primary" (click)="done()">Done</button>
+    }
+  }
+</mat-dialog-actions>

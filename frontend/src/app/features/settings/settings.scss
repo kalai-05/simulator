@@ -1,0 +1,25 @@
+.settings-section {
+  margin-bottom: 24px;
+}
+
+.settings-section__title {
+  font: var(--mat-sys-title-medium);
+  margin: 0 0 16px;
+}
+
+.profile-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px 16px;
+  align-items: start;
+  max-width: 720px;
+}
+
+.profile-form__actions {
+  grid-column: 1 / -1;
+}
+
+.role-select {
+  width: 140px;
+  margin-bottom: -1.25em;
+}

@@ -1,0 +1,152 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-header__title">Simulations</h1>
+    <p class="page-header__subtitle">{{ simulationService.total() }} run(s)</p>
+  </div>
+  @if (canManage()) {
+    <div class="page-header__actions">
+      <button mat-stroked-button (click)="openImportRunsDialog()">
+        <mat-icon>upload_file</mat-icon>
+        Import
+      </button>
+      <button mat-flat-button color="primary" (click)="openCreateDialog()">
+        <mat-icon>add</mat-icon>
+        New Simulation
+      </button>
+    </div>
+  }
+</div>
+
+<div class="surface-card">
+  @if (simulationService.loading()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+
+  @if (!simulationService.loading() && simulationService.runs().length === 0) {
+    <app-empty-state
+      icon="play_circle"
+      title="No simulation runs yet"
+      description="Create a run to compare an always-on Baseline against an AI-Optimized energy-saving policy."
+    >
+      @if (canManage()) {
+        <button mat-flat-button color="primary" (click)="openCreateDialog()">New Simulation</button>
+      }
+    </app-empty-state>
+  } @else {
+    <div class="table-scroll">
+      <table mat-table [dataSource]="simulationService.runs()">
+        <ng-container matColumnDef="name">
+          <th mat-header-cell *matHeaderCellDef>Name</th>
+          <td mat-cell *matCellDef="let run">
+            <button class="link-cell" (click)="selectRun(run)">{{ run.name }}</button>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef>Status</th>
+          <td mat-cell *matCellDef="let run">
+            <span class="status-chip" [ngClass]="statusColor(run.status)">{{ run.status }}</span>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="mode">
+          <th mat-header-cell *matHeaderCellDef>Mode</th>
+          <td mat-cell *matCellDef="let run">{{ run.ai_enabled ? 'AI-Optimized' : 'Baseline' }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="horizon">
+          <th mat-header-cell *matHeaderCellDef>Horizon</th>
+          <td mat-cell *matCellDef="let run">{{ run.horizon_hours }}h @ {{ run.step_size_minutes }}min</td>
+        </ng-container>
+
+        <ng-container matColumnDef="created_at">
+          <th mat-header-cell *matHeaderCellDef>Created</th>
+          <td mat-cell *matCellDef="let run">{{ run.created_at | date: 'short' }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef></th>
+          <td mat-cell *matCellDef="let run">
+            @if (canManage() && run.status === 'pending') {
+              <button mat-icon-button matTooltip="Start" (click)="start(run)">
+                <mat-icon>play_arrow</mat-icon>
+              </button>
+            }
+            @if (canManage() && run.status === 'running') {
+              <button mat-icon-button matTooltip="Stop" (click)="stop(run)">
+                <mat-icon>stop</mat-icon>
+              </button>
+            }
+            <button mat-icon-button matTooltip="View results" (click)="selectRun(run)">
+              <mat-icon>bar_chart</mat-icon>
+            </button>
+            @if (canManage()) {
+              <button mat-icon-button matTooltip="Import telemetry" [matMenuTriggerFor]="telemetryMenu">
+                <mat-icon>upload_file</mat-icon>
+              </button>
+              <mat-menu #telemetryMenu="matMenu">
+                <button mat-menu-item (click)="importTelemetry(run, 'traffic-logs')">
+                  <mat-icon>groups</mat-icon>
+                  <span>Import traffic logs</span>
+                </button>
+                <button mat-menu-item (click)="importTelemetry(run, 'energy-logs')">
+                  <mat-icon>bolt</mat-icon>
+                  <span>Import energy logs</span>
+                </button>
+                <button mat-menu-item (click)="importTelemetry(run, 'carbon-logs')">
+                  <mat-icon>eco</mat-icon>
+                  <span>Import carbon logs</span>
+                </button>
+              </mat-menu>
+            }
+            @if (canDelete()) {
+              <button mat-icon-button matTooltip="Delete" (click)="confirmDelete(run)">
+                <mat-icon>delete</mat-icon>
+              </button>
+            }
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr
+          mat-row
+          *matRowDef="let row; columns: displayedColumns"
+          [class.table-row--selected]="selectedRun()?.id === row.id"
+        ></tr>
+      </table>
+    </div>
+  }
+</div>
+
+@if (selectedRun(); as run) {
+  <div class="surface-card results-panel">
+    <h2 class="results-panel__title">Results — {{ run.name }}</h2>
+
+    @if (resultsLoading()) {
+      <mat-progress-bar mode="indeterminate" />
+    } @else if (resultsNotFound()) {
+      <app-empty-state
+        icon="hourglass_empty"
+        title="No results yet"
+        description="Results appear once telemetry has been ingested for this run (POST /simulations/{{ run.id }}/results, or via the Simulation Engine export pipeline)."
+      />
+    } @else if (selectedResult(); as result) {
+      <div class="kpi-grid">
+        <app-kpi-card label="Total Energy" [value]="result.total_energy_kwh + ' kWh'" icon="bolt" [accent]="true" />
+        <app-kpi-card label="Total CO2" [value]="result.total_co2_kg + ' kg'" icon="eco" [accent]="true" />
+        @if (result.energy_saving_pct !== null) {
+          <app-kpi-card
+            label="Energy Saved"
+            [value]="result.energy_saving_pct + '%'"
+            icon="trending_down"
+            trend="up"
+            [subtitle]="'vs ' + result.baseline_energy_kwh + ' kWh baseline'"
+          />
+        }
+        @if (result.avg_prb_utilization_pct !== null) {
+          <app-kpi-card label="Avg PRB Utilization" [value]="result.avg_prb_utilization_pct + '%'" icon="show_chart" />
+        }
+      </div>
+    }
+  </div>
+}

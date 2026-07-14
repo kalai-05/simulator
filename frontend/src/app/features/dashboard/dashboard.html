@@ -1,0 +1,85 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-header__title">Dashboard</h1>
+    <p class="page-header__subtitle">Live fleet snapshot for a selected simulation run</p>
+  </div>
+</div>
+
+@if (runs().length > 0) {
+  <div class="filters">
+    <mat-form-field appearance="outline" class="filters__field filters__field--wide">
+      <mat-label>Simulation run</mat-label>
+      <mat-select [value]="selectedRunId()" (selectionChange)="onRunChange($event.value)">
+        @for (run of runs(); track run.id) {
+          <mat-option [value]="run.id">{{ run.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </div>
+}
+
+@if (loadingRunData()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+<div class="kpi-grid kpi-grid--dashboard">
+  <app-kpi-card label="Total Towers" [value]="totalTowers() + ''" icon="cell_tower" [accent]="true" />
+  <app-kpi-card label="Active Towers" [value]="activeTowers() + ''" icon="wifi_tethering" trend="up" />
+  <app-kpi-card label="Sleeping Towers" [value]="sleepingTowers() + ''" icon="bedtime" />
+  <app-kpi-card label="Current Users" [value]="currentUsers() + ''" icon="group" />
+  <app-kpi-card label="Current Energy" [value]="(currentEnergyWatts() | number: '1.0-1') + ' W'" icon="bolt" />
+  <app-kpi-card label="Carbon" [value]="(totalCarbonKg() | number: '1.2-2') + ' kg'" icon="eco" />
+  @if (powerSavingPct() !== null) {
+    <app-kpi-card label="Power Saving" [value]="(powerSavingPct() | number: '1.1-1') + '%'" icon="trending_down" trend="up" [accent]="true" />
+  } @else {
+    <app-kpi-card label="Power Saving" value="—" icon="trending_down" subtitle="No baseline comparison yet" />
+  }
+</div>
+
+@if (runs().length === 0) {
+  <div class="surface-card">
+    <app-empty-state icon="play_circle" title="No simulation runs yet" description="Create a run from the Simulations page to populate this dashboard." />
+  </div>
+} @else if (!loadingRunData() && !hasRunData()) {
+  <div class="surface-card">
+    <app-empty-state
+      icon="query_stats"
+      title="No telemetry for this run yet"
+      description="Charts populate once traffic/energy/carbon logs and AI decisions have been ingested for this run."
+    />
+  </div>
+} @else if (!loadingRunData()) {
+  <div class="dashboard-charts">
+    <div class="surface-card dashboard-charts__panel">
+      <h2 class="dashboard-charts__title">Traffic</h2>
+      <div class="dashboard-charts__chart">
+        <app-chart type="line" [data]="trafficChartData()" />
+      </div>
+    </div>
+
+    <div class="surface-card dashboard-charts__panel">
+      <h2 class="dashboard-charts__title">Energy</h2>
+      <div class="dashboard-charts__chart">
+        <app-chart type="line" [data]="energyChartData()" />
+      </div>
+    </div>
+
+    <div class="surface-card dashboard-charts__panel">
+      <h2 class="dashboard-charts__title">Carbon</h2>
+      <div class="dashboard-charts__chart">
+        <app-chart type="bar" [data]="carbonChartData()" />
+      </div>
+    </div>
+
+    <div class="surface-card dashboard-charts__panel">
+      <h2 class="dashboard-charts__title">AI Decisions</h2>
+      <div class="dashboard-charts__chart">
+        @if (aiDecisionCount() === 0) {
+          <app-empty-state icon="psychology" title="No AI decisions for this run" />
+        } @else {
+          <app-chart type="doughnut" [data]="aiDecisionsChartData()" />
+        }
+      </div>
+    </div>
+  </div>
+}

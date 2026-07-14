@@ -1,0 +1,30 @@
+// 7 cards need more breathing room than the 4-card grids on other pages —
+// a 160px minimum was cramming values like "631.3 W" into ellipsis.
+.kpi-grid--dashboard {
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+}
+
+.dashboard-charts {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.dashboard-charts__panel {
+  min-height: 320px;
+}
+
+.dashboard-charts__title {
+  font: var(--mat-sys-title-medium);
+  margin: 0 0 16px;
+}
+
+.dashboard-charts__chart {
+  height: 260px;
+}
+
+@media (max-width: 900px) {
+  .dashboard-charts {
+    grid-template-columns: 1fr;
+  }
+}

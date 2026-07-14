@@ -1,0 +1,109 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-header__title">Base Stations</h1>
+    <p class="page-header__subtitle">{{ stationService.total() }} station(s) in the network topology</p>
+  </div>
+  @if (canManage()) {
+    <div class="page-header__actions">
+      <button mat-stroked-button (click)="openImportDialog()">
+        <mat-icon>upload_file</mat-icon>
+        Import
+      </button>
+      <button mat-flat-button color="primary" (click)="openCreateDialog()">
+        <mat-icon>add</mat-icon>
+        New Base Station
+      </button>
+    </div>
+  }
+</div>
+
+<div class="filters">
+  <mat-form-field appearance="outline" class="filters__field">
+    <mat-label>Status</mat-label>
+    <mat-select [(ngModel)]="statusFilter" (selectionChange)="refresh()">
+      <mat-option value="">All statuses</mat-option>
+      @for (status of statusOptions; track status) {
+        <mat-option [value]="status">{{ status }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" class="filters__field">
+    <mat-label>Type</mat-label>
+    <mat-select [(ngModel)]="typeFilter" (selectionChange)="refresh()">
+      <mat-option value="">All types</mat-option>
+      @for (type of typeOptions; track type) {
+        <mat-option [value]="type">{{ type }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+</div>
+
+<div class="surface-card">
+  @if (stationService.loading()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+
+  @if (!stationService.loading() && stationService.stations().length === 0) {
+    <app-empty-state icon="cell_tower" title="No base stations yet" description="Add your first base station to start designing a network topology.">
+      @if (canManage()) {
+        <button mat-flat-button color="primary" (click)="openCreateDialog()">Add Base Station</button>
+      }
+    </app-empty-state>
+  } @else {
+    <div class="table-scroll">
+      <table mat-table [dataSource]="stationService.stations()">
+        <ng-container matColumnDef="name">
+          <th mat-header-cell *matHeaderCellDef>Name</th>
+          <td mat-cell *matCellDef="let station">{{ station.name }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="station_type">
+          <th mat-header-cell *matHeaderCellDef>Type</th>
+          <td mat-cell *matCellDef="let station">{{ station.station_type }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="technology">
+          <th mat-header-cell *matHeaderCellDef>Technology</th>
+          <td mat-cell *matCellDef="let station">{{ station.technology }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef>Status</th>
+          <td mat-cell *matCellDef="let station">
+            <span class="status-chip" [ngClass]="statusColor(station.status)">{{ station.status }}</span>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="region">
+          <th mat-header-cell *matHeaderCellDef>Region</th>
+          <td mat-cell *matCellDef="let station">{{ station.region ?? '—' }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="coordinates">
+          <th mat-header-cell *matHeaderCellDef>Coordinates</th>
+          <td mat-cell *matCellDef="let station">{{ station.latitude }}, {{ station.longitude }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef></th>
+          <td mat-cell *matCellDef="let station">
+            @if (canManage()) {
+              <button mat-icon-button matTooltip="Edit" (click)="openEditDialog(station)">
+                <mat-icon>edit</mat-icon>
+              </button>
+            }
+            @if (canDelete()) {
+              <button mat-icon-button matTooltip="Delete" (click)="confirmDelete(station)">
+                <mat-icon>delete</mat-icon>
+              </button>
+            }
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+      </table>
+    </div>
+  }
+</div>

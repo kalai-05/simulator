@@ -1,0 +1,51 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-header__title">Energy</h1>
+    <p class="page-header__subtitle">Fleet-wide power draw and energy consumption per simulation run</p>
+  </div>
+</div>
+
+@if (runs().length === 0) {
+  <div class="surface-card">
+    <app-empty-state icon="bolt" title="No simulation runs yet" description="Create a simulation run first, then its energy telemetry will appear here." />
+  </div>
+} @else {
+  <div class="filters">
+    <mat-form-field appearance="outline" class="filters__field filters__field--wide">
+      <mat-label>Simulation run</mat-label>
+      <mat-select [value]="selectedRunId()" (selectionChange)="onRunChange($event.value)">
+        @for (run of runs(); track run.id) {
+          <mat-option [value]="run.id">{{ run.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </div>
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+
+  @if (!loading() && readingCount() === 0) {
+    <div class="surface-card">
+      <app-empty-state
+        icon="bolt"
+        title="No energy data for this run"
+        description="Energy logs appear once telemetry has been ingested via POST /simulations/{id}/energy-logs, e.g. from the Simulation Engine's exported CSV output."
+      />
+    </div>
+  } @else if (!loading()) {
+    <div class="kpi-grid">
+      <app-kpi-card label="Total Energy" [value]="(totalEnergyKwh() | number: '1.2-2') + ' kWh'" icon="bolt" [accent]="true" />
+      <app-kpi-card label="Avg Power" [value]="(avgPowerWatts() | number: '1.0-1') + ' W'" icon="speed" />
+      <app-kpi-card label="Peak Power" [value]="(peakPowerWatts() | number: '1.0-1') + ' W'" icon="trending_up" />
+      <app-kpi-card label="Readings" [value]="readingCount() + ''" icon="dataset" />
+    </div>
+
+    <div class="surface-card energy-chart">
+      <h2 class="energy-chart__title">Fleet power draw over time</h2>
+      <div class="energy-chart__canvas">
+        <app-chart type="line" [data]="powerOverTimeData()" />
+      </div>
+    </div>
+  }
+}

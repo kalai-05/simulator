@@ -1,0 +1,31 @@
+.ai-decisions-layout {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 24px;
+}
+
+.ai-decisions-layout__title {
+  font: var(--mat-sys-title-medium);
+  margin: 0 0 12px;
+}
+
+.ai-decisions-layout__chart-inner {
+  height: 240px;
+}
+
+.ai-decisions-layout__table {
+  max-height: 480px;
+}
+
+.reason-cell {
+  max-width: 320px;
+  white-space: normal;
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.85em;
+}
+
+@media (max-width: 900px) {
+  .ai-decisions-layout {
+    grid-template-columns: 1fr;
+  }
+}

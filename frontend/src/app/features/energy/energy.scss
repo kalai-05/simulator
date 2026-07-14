@@ -1,0 +1,12 @@
+.energy-chart {
+  margin-top: 8px;
+}
+
+.energy-chart__title {
+  font: var(--mat-sys-title-medium);
+  margin: 0 0 16px;
+}
+
+.energy-chart__canvas {
+  height: 320px;
+}

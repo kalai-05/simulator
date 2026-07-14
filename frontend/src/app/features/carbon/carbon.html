@@ -1,0 +1,50 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-header__title">Carbon</h1>
+    <p class="page-header__subtitle">CO2 emissions and grid carbon intensity per simulation run</p>
+  </div>
+</div>
+
+@if (runs().length === 0) {
+  <div class="surface-card">
+    <app-empty-state icon="eco" title="No simulation runs yet" description="Create a simulation run first, then its carbon telemetry will appear here." />
+  </div>
+} @else {
+  <div class="filters">
+    <mat-form-field appearance="outline" class="filters__field filters__field--wide">
+      <mat-label>Simulation run</mat-label>
+      <mat-select [value]="selectedRunId()" (selectionChange)="onRunChange($event.value)">
+        @for (run of runs(); track run.id) {
+          <mat-option [value]="run.id">{{ run.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </div>
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+
+  @if (!loading() && readingCount() === 0) {
+    <div class="surface-card">
+      <app-empty-state
+        icon="eco"
+        title="No carbon data for this run"
+        description="Carbon logs appear once telemetry has been ingested via POST /simulations/{id}/carbon-logs."
+      />
+    </div>
+  } @else if (!loading()) {
+    <div class="kpi-grid">
+      <app-kpi-card label="Total CO2" [value]="(totalCo2Kg() | number: '1.2-2') + ' kg'" icon="eco" [accent]="true" />
+      <app-kpi-card label="Avg Grid Intensity" [value]="(avgIntensity() | number: '1.0-1') + ' gCO2/kWh'" icon="factory" />
+      <app-kpi-card label="Readings" [value]="readingCount() + ''" icon="dataset" />
+    </div>
+
+    <div class="surface-card carbon-chart">
+      <h2 class="carbon-chart__title">Emissions vs. grid intensity over time</h2>
+      <div class="carbon-chart__canvas">
+        <app-chart type="bar" [data]="emissionsOverTimeData()" [options]="emissionsOverTimeOptions" />
+      </div>
+    </div>
+  }
+}

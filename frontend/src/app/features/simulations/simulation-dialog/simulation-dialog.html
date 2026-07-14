@@ -1,0 +1,37 @@
+<h2 mat-dialog-title>New Simulation Run</h2>
+
+<form [formGroup]="form" (ngSubmit)="submit()">
+  <mat-dialog-content class="dialog-grid">
+    <mat-form-field appearance="outline" class="dialog-grid__full">
+      <mat-label>Name</mat-label>
+      <input matInput formControlName="name" placeholder="e.g. Baseline vs AI - London" />
+      @if (form.controls.name.hasError('required')) {
+        <mat-error>Name is required</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Horizon (hours)</mat-label>
+      <input matInput type="number" formControlName="horizon_hours" />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Step size (minutes)</mat-label>
+      <input matInput type="number" formControlName="step_size_minutes" />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Random seed</mat-label>
+      <input matInput type="number" formControlName="seed" />
+    </mat-form-field>
+
+    <div class="dialog-grid__full">
+      <mat-slide-toggle formControlName="ai_enabled">AI-Optimized (unchecked = always-on Baseline)</mat-slide-toggle>
+    </div>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" [mat-dialog-close]="null">Cancel</button>
+    <button mat-flat-button color="primary" type="submit">Create</button>
+  </mat-dialog-actions>
+</form>

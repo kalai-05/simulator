@@ -1,0 +1,68 @@
+.shell {
+  height: 100vh;
+}
+
+.shell__sidenav {
+  width: 260px;
+  border-right: none;
+}
+
+.shell__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 20px 16px;
+}
+
+.shell__brand-icon {
+  color: var(--mat-sys-primary);
+}
+
+.shell__brand-text {
+  font: var(--mat-sys-title-medium);
+  white-space: nowrap;
+}
+
+.shell__nav-item--active {
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+}
+
+.shell__toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.shell__spacer {
+  flex: 1 1 auto;
+}
+
+.shell__user-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.shell__user-name {
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shell__content {
+  padding: 24px;
+  box-sizing: border-box;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+@media (max-width: 599px) {
+  .shell__content {
+    padding: 16px;
+  }
+  .shell__user-name {
+    display: none;
+  }
+}

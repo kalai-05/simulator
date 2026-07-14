@@ -1,0 +1,215 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-header__title">Reports</h1>
+    <p class="page-header__subtitle">Climate-impact summary for a completed simulation run</p>
+  </div>
+  @if (result() || hasTelemetry()) {
+    <div class="page-header__actions no-print">
+      <button mat-stroked-button (click)="print()">
+        <mat-icon>print</mat-icon>
+        Print
+      </button>
+      <button mat-flat-button color="primary" [matMenuTriggerFor]="exportMenu" [disabled]="exporting()">
+        <mat-icon>download</mat-icon>
+        Export
+      </button>
+      <mat-menu #exportMenu="matMenu">
+        <button mat-menu-item (click)="exportPdf()">
+          <mat-icon>picture_as_pdf</mat-icon>
+          <span>PDF</span>
+        </button>
+        <button mat-menu-item (click)="exportExcel()">
+          <mat-icon>table_chart</mat-icon>
+          <span>Excel (.xlsx)</span>
+        </button>
+        <button mat-menu-item (click)="exportCsv()">
+          <mat-icon>description</mat-icon>
+          <span>CSV</span>
+        </button>
+      </mat-menu>
+    </div>
+  }
+</div>
+
+@if (runs().length === 0) {
+  <div class="surface-card">
+    <app-empty-state icon="summarize" title="No simulation runs yet" description="Create and run a simulation first, then generate its report here." />
+  </div>
+} @else {
+  <div class="filters no-print">
+    <mat-form-field appearance="outline" class="filters__field filters__field--wide">
+      <mat-label>Simulation run</mat-label>
+      <mat-select (selectionChange)="onRunChange($event.value)">
+        @for (run of runs(); track run.id) {
+          <mat-option [value]="run.id">{{ run.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </div>
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+
+  @if (selectedRun() && notFound() && !hasTelemetry()) {
+    <div class="surface-card">
+      <app-empty-state
+        icon="hourglass_empty"
+        title="No results to report yet"
+        description="This run has no results or telemetry recorded. Results are written once the simulation completes and its summary is posted to PUT /simulations/{id}/results."
+      />
+    </div>
+  }
+
+  @if (selectedRun(); as run) {
+    @if (result() || hasTelemetry()) {
+      <div class="report-sheet surface-card">
+        <header class="report-sheet__header">
+          <div>
+            <h2 class="report-sheet__run-name">{{ run.name }}</h2>
+            <p class="report-sheet__meta">
+              {{ run.ai_enabled ? 'AI-Optimized' : 'Baseline' }} run · {{ run.horizon_hours }}h horizon @
+              {{ run.step_size_minutes }}min steps ·
+              generated {{ (result()?.generated_at ?? run.created_at) | date: 'medium' }}
+            </p>
+          </div>
+          <span class="report-sheet__badge">{{ run.status }}</span>
+        </header>
+
+        <!-- Simulation Summary -->
+        <section class="report-sheet__section">
+          <h3 class="report-sheet__section-title">Simulation Summary</h3>
+          @if (result(); as result) {
+            <div class="report-sheet__grid">
+              <div class="report-sheet__stat">
+                <span class="report-sheet__stat-label">Total Energy Consumed</span>
+                <span class="report-sheet__stat-value">{{ result.total_energy_kwh | number: '1.2-2' }} kWh</span>
+              </div>
+              <div class="report-sheet__stat">
+                <span class="report-sheet__stat-label">Total CO2 Emitted</span>
+                <span class="report-sheet__stat-value">{{ result.total_co2_kg | number: '1.2-2' }} kg</span>
+              </div>
+              @if (result.energy_saving_pct !== null) {
+                <div class="report-sheet__stat report-sheet__stat--highlight">
+                  <span class="report-sheet__stat-label">Energy Saved</span>
+                  <span class="report-sheet__stat-value">{{ result.energy_saving_pct | number: '1.1-1' }}%</span>
+                </div>
+              }
+              @if (result.co2_saving_kg !== null) {
+                <div class="report-sheet__stat report-sheet__stat--highlight">
+                  <span class="report-sheet__stat-label">CO2 Avoided</span>
+                  <span class="report-sheet__stat-value">{{ result.co2_saving_kg | number: '1.2-2' }} kg</span>
+                </div>
+              }
+              @if (result.avg_prb_utilization_pct !== null) {
+                <div class="report-sheet__stat">
+                  <span class="report-sheet__stat-label">Avg PRB Utilization</span>
+                  <span class="report-sheet__stat-value">{{ result.avg_prb_utilization_pct | number: '1.1-1' }}%</span>
+                </div>
+              }
+              <div class="report-sheet__stat">
+                <span class="report-sheet__stat-label">SLA Violations</span>
+                <span class="report-sheet__stat-value">{{ result.sla_violations }}</span>
+              </div>
+            </div>
+          } @else {
+            <p class="report-sheet__empty-note">No results summary posted for this run yet.</p>
+          }
+        </section>
+
+        <!-- Energy Summary -->
+        <section class="report-sheet__section">
+          <h3 class="report-sheet__section-title">Energy Summary</h3>
+          @if (energyLogs().length > 0) {
+            <div class="report-sheet__grid">
+              <div class="report-sheet__stat">
+                <span class="report-sheet__stat-label">Total Energy</span>
+                <span class="report-sheet__stat-value">{{ energySummary().totalEnergyKwh | number: '1.2-2' }} kWh</span>
+              </div>
+              <div class="report-sheet__stat">
+                <span class="report-sheet__stat-label">Average Power</span>
+                <span class="report-sheet__stat-value">{{ energySummary().avgPowerWatts | number: '1.0-1' }} W</span>
+              </div>
+              <div class="report-sheet__stat">
+                <span class="report-sheet__stat-label">Peak Power</span>
+                <span class="report-sheet__stat-value">{{ energySummary().peakPowerWatts | number: '1.0-1' }} W</span>
+              </div>
+              <div class="report-sheet__stat">
+                <span class="report-sheet__stat-label">Minimum Power</span>
+                <span class="report-sheet__stat-value">{{ energySummary().minPowerWatts | number: '1.0-1' }} W</span>
+              </div>
+              <div class="report-sheet__stat">
+                <span class="report-sheet__stat-label">Readings</span>
+                <span class="report-sheet__stat-value">{{ energySummary().readingCount }}</span>
+              </div>
+            </div>
+          } @else {
+            <p class="report-sheet__empty-note">No energy telemetry ingested for this run yet.</p>
+          }
+        </section>
+
+        <!-- Carbon Summary -->
+        <section class="report-sheet__section">
+          <h3 class="report-sheet__section-title">Carbon Summary</h3>
+          @if (carbonLogs().length > 0) {
+            <div class="report-sheet__grid">
+              <div class="report-sheet__stat">
+                <span class="report-sheet__stat-label">Total CO2</span>
+                <span class="report-sheet__stat-value">{{ carbonSummary().totalCo2Kg | number: '1.2-2' }} kg</span>
+              </div>
+              <div class="report-sheet__stat">
+                <span class="report-sheet__stat-label">Avg Grid Intensity</span>
+                <span class="report-sheet__stat-value">{{ carbonSummary().avgIntensityGco2Kwh | number: '1.0-1' }} gCO2/kWh</span>
+              </div>
+              <div class="report-sheet__stat">
+                <span class="report-sheet__stat-label">Min Grid Intensity</span>
+                <span class="report-sheet__stat-value">{{ carbonSummary().minIntensityGco2Kwh | number: '1.0-1' }} gCO2/kWh</span>
+              </div>
+              <div class="report-sheet__stat">
+                <span class="report-sheet__stat-label">Max Grid Intensity</span>
+                <span class="report-sheet__stat-value">{{ carbonSummary().maxIntensityGco2Kwh | number: '1.0-1' }} gCO2/kWh</span>
+              </div>
+              <div class="report-sheet__stat">
+                <span class="report-sheet__stat-label">Readings</span>
+                <span class="report-sheet__stat-value">{{ carbonSummary().readingCount }}</span>
+              </div>
+            </div>
+          } @else {
+            <p class="report-sheet__empty-note">No carbon telemetry ingested for this run yet.</p>
+          }
+        </section>
+
+        <!-- Charts -->
+        <section class="report-sheet__section">
+          <h3 class="report-sheet__section-title">Charts</h3>
+          @if (hasTelemetry()) {
+            <div class="report-charts">
+              <div class="report-charts__panel">
+                <h4 class="report-charts__title">Energy Over Time</h4>
+                <div class="report-charts__canvas">
+                  <app-chart #energyChart type="line" [data]="energyChartData()" />
+                </div>
+              </div>
+              <div class="report-charts__panel">
+                <h4 class="report-charts__title">Carbon Over Time</h4>
+                <div class="report-charts__canvas">
+                  <app-chart #carbonChart type="bar" [data]="carbonChartData()" />
+                </div>
+              </div>
+              @if (aiDecisionsChartData().labels?.length) {
+                <div class="report-charts__panel">
+                  <h4 class="report-charts__title">AI Decisions Distribution</h4>
+                  <div class="report-charts__canvas">
+                    <app-chart #aiDecisionsChart type="doughnut" [data]="aiDecisionsChartData()" />
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="report-sheet__empty-note">No telemetry to chart for this run yet.</p>
+          }
+        </section>
+      </div>
+    }
+  }
+}

@@ -1,0 +1,2 @@
+# Real deployment secrets — never commit. Ship .env.example instead.
+.env
